@@ -1,100 +1,18 @@
 import express from "express";
-import { MongoClient } from "mongodb";
 import { fileURLToPath } from "node:url";
+import { closeDatabase, readHealth, submitLead } from "./leads.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const production = !process.argv.includes("--dev");
 const port = Number(process.env.PORT || (production ? 4317 : 5317));
 const app = express();
-const uri = process.env.MONGODB_URI;
-const mongo = uri
-  ? new MongoClient(uri, { serverSelectionTimeoutMS: 4000 })
-  : null;
-let connection;
 let vite;
 
 app.disable("x-powered-by");
 app.use(express.json({ limit: "12kb" }));
 
-app.get("/api/health", async (_request, response) => {
-  response.json({
-    status: "ok",
-    database: mongo ? "configured" : "unconfigured",
-  });
-});
-
-app.post("/api/leads", async (request, response) => {
-  const {
-    kind,
-    name,
-    email,
-    phone,
-    brand,
-    service,
-    publication,
-    message,
-    budget,
-    website,
-    instagram,
-    linkedin,
-    facebook,
-  } = request.body ?? {};
-  const supported = ["contact", "brand", "individual"].includes(kind);
-  const fields = {
-    name,
-    email,
-    phone,
-    brand,
-    service,
-    publication,
-    message,
-    budget,
-    website,
-    instagram,
-    linkedin,
-    facebook,
-  };
-  const validFields = Object.values(fields).every(
-    (value) =>
-      value == null || (typeof value === "string" && value.length <= 2000),
-  );
-  if (
-    !supported ||
-    !validFields ||
-    !name?.trim() ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email || "") ||
-    (kind === "contact" && (!brand?.trim() || !phone?.trim()))
-  ) {
-    return response
-      .status(400)
-      .json({ error: "Review the required fields and try again." });
-  }
-  if (!mongo) {
-    return response
-      .status(503)
-      .json({ error: "Submission storage is unavailable in this preview." });
-  }
-  try {
-    connection ??= mongo.connect().catch((error) => {
-      connection = undefined;
-      throw error;
-    });
-    const client = await connection;
-    const lead = { kind, createdAt: new Date() };
-    for (const [key, value] of Object.entries(fields)) {
-      if (value?.trim()) lead[key] = value.trim();
-    }
-    await client
-      .db(process.env.MONGODB_DATABASE || "evernext")
-      .collection("leads")
-      .insertOne(lead);
-    response.status(201).json({ received: true });
-  } catch {
-    response
-      .status(503)
-      .json({ error: "Submission storage is unavailable. Try again later." });
-  }
-});
+app.get("/api/health", readHealth);
+app.post("/api/leads", submitLead);
 
 app.use("/api", (_request, response) =>
   response.status(404).json({ error: "Unknown endpoint." }),
@@ -125,7 +43,7 @@ const http = app.listen(port, "127.0.0.1", () => {
 
 async function shutdown() {
   await vite?.close();
-  await mongo?.close();
+  await closeDatabase();
   http.close();
 }
 

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "outputDirectory": "dist",
+  "cleanUrls": false,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/services", "destination": "/index.html" },
+    { "source": "/pr", "destination": "/index.html" },
+    { "source": "/work", "destination": "/index.html" },
+    { "source": "/publications", "destination": "/index.html" },
+    { "source": "/clients", "destination": "/index.html" },
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/contact", "destination": "/index.html" },
+    { "source": "/get-featured", "destination": "/index.html" }
+  ]
+}

@@ -24,6 +24,12 @@ Copy `.env.example` to `.env` and set `MONGODB_URI` to a MongoDB instance you co
 
 The public reference preview supplied empty client, story, and publication catalogs. The implementation reproduces those states.
 
+## Deploy on Vercel
+
+Import the repository as a Vite project. The routing configuration serves direct requests to each public page, and the Node functions use the same lead handlers as the local Express server.
+
+Set `MONGODB_URI` on Vercel for the environments that should accept form submissions. `MONGODB_DATABASE` can override the default database name, `evernext`.
+
 ## Reference measurements
 
 | Element | Observed values |
