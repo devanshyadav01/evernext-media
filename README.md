@@ -1,0 +1,39 @@
+# EverNext Media
+
+Local MERN implementation of the EverNext Media reference. React renders the nine public pages, Vite builds the frontend, and Express serves the frontend and lead API.
+
+## Run locally
+
+```sh
+npm ci
+npm run dev
+```
+
+The development server runs at `http://127.0.0.1:5317`. To run the production build:
+
+```sh
+npm run build
+npm start
+```
+
+The production server runs at `http://127.0.0.1:4317`. Set `PORT` to override either default.
+
+## Database
+
+Copy `.env.example` to `.env` and set `MONGODB_URI` to a MongoDB instance you control. The contact and Get Featured forms write to the `leads` collection in `MONGODB_DATABASE`. With no database configured, the site and form validation remain available and the submission reports that storage is unavailable.
+
+The public reference preview supplied empty client, story, and publication catalogs. The implementation reproduces those states.
+
+## Reference measurements
+
+| Element | Observed values |
+| --- | --- |
+| Palette | Deep navy `#07112A`, navy `#0B1B3A`, gold `#C9A24A`, cream `#F6F1E4`, secondary text `#B9C3D6` |
+| Typography | Clash Display at weights 500 and 600, JetBrains Mono for labels, system sans-serif for body copy |
+| Hero heading | 89.6 px at 1440, 72 px at 768, 51.2 px at 390 |
+| Hero image | 4:5 portrait crop with top positioning and a rounded arch |
+| Header | 85 px at page top and 69 px when scrolled. The desktop menu starts at 1024 px |
+| Content container | 1280 px maximum with 32 px side padding from 640 px and 20 px below |
+| PR service grid | First row spans 7 and 5 of 12 desktop columns, second row uses three equal cards, final card spans the grid |
+
+Clash Display is from [Fontshare](https://www.fontshare.com/fonts/clash-display). JetBrains Mono is distributed under the included SIL Open Font License.
