@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import ContactChoice from "../forms/ContactChoice.jsx";
-import { submitLead } from "../forms/submitLead.js";
+import { useLeadSender } from "../forms/submitLead.js";
 
 const services = [
   "Media Features",
@@ -31,15 +31,20 @@ const publications = [
 export default function ContactSection() {
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
+  const sendLead = useLeadSender();
+  const submissionActive = useRef(false);
 
   async function submit(event) {
     event.preventDefault();
-    if (pending) return;
+    if (submissionActive.current) return;
+    submissionActive.current = true;
     setPending(true);
-    const result = await submitLead({
+    setStatus("");
+    const result = await sendLead({
       kind: "contact",
       ...Object.fromEntries(new FormData(event.currentTarget)),
     });
+    submissionActive.current = false;
     setPending(false);
     setStatus(result.message);
   }

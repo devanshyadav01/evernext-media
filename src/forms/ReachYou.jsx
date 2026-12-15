@@ -9,13 +9,14 @@ export default function ReachYou({ fields }) {
       </h1>
       <div className={"space-y-10"}>
         <div>
-          <span
+          <label
+            htmlFor="get-featured-phone"
             className={
               "f-mono text-[11px] uppercase tracking-[0.2em] text-gold"
             }
           >
             {"Phone"}
-          </span>
+          </label>
           <div className={"flex items-end gap-4"}>
             <select
               aria-label={"Country code"}
@@ -37,12 +38,15 @@ export default function ReachYou({ fields }) {
               <option value={"+974"}>{"+974 QA"}</option>
             </select>
             <input
+              id="get-featured-phone"
               data-testid={"gf-phone-input"}
               className={
                 "w-full border-0 border-b border-[var(--line)] bg-transparent px-0 py-4 text-2xl text-[var(--cream)] placeholder:text-[#8d9ab3] outline-none transition-colors focus:border-[var(--gold)] sm:text-3xl f-serif"
               }
               placeholder={"98765 43210"}
               type={"tel"}
+              autoComplete="tel-national"
+              required
               defaultValue={fields["phone"] || ""}
             />
           </div>
@@ -62,6 +66,8 @@ export default function ReachYou({ fields }) {
             }
             placeholder={"you@brand.com"}
             type={"email"}
+            autoComplete="email"
+            required
             defaultValue={fields["email"] || ""}
           />
         </label>

@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import BrandName from "../forms/BrandName.jsx";
 import PersonName from "../forms/PersonName.jsx";
 import Budget from "../forms/Budget.jsx";
 import PrTypes from "../forms/PrTypes.jsx";
 import ReachYou from "../forms/ReachYou.jsx";
-import { submitLead } from "../forms/submitLead.js";
+import { useLeadSender } from "../forms/submitLead.js";
 
 const presets = [
   "Under ₹25,000",
@@ -63,10 +63,14 @@ export default function GetFeaturedPage() {
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
   const [complete, setComplete] = useState(false);
+  const sendLead = useLeadSender();
+  const panel = useRef(null);
+  const previousStep = useRef(step);
+  const submissionActive = useRef(false);
   const name = fields[kind === "individual" ? "full-name" : "brand-name"];
   const validContact =
     (fields.phone || "").replace(/\D/g, "").length >= 7 &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email || "");
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email?.trim() || "");
   const canContinue = [
     false,
     Boolean(kind),
@@ -76,6 +80,17 @@ export default function GetFeaturedPage() {
     selected.length > 0,
     validContact,
   ][step];
+
+  useEffect(() => {
+    if (previousStep.current === step && !complete) return;
+    previousStep.current = step;
+    const section = panel.current;
+    const top = section.getBoundingClientRect().top;
+    if (top < 92 || top > window.innerHeight * 0.65) {
+      section.scrollIntoView({ block: "start" });
+    }
+    if (complete) section.querySelector("h1")?.focus({ preventScroll: true });
+  }, [step, complete]);
 
   function change(event) {
     const id = event.target.dataset.testid;
@@ -97,8 +112,9 @@ export default function GetFeaturedPage() {
     setStep(step === 5 && !usedRecommendations ? 3 : step - 1);
   }
 
-  async function next() {
-    if (!canContinue || pending) return;
+  async function next(event) {
+    event.preventDefault();
+    if (!canContinue || submissionActive.current || complete) return;
     if (step === 3) {
       setUsedRecommendations(false);
       setStep(5);
@@ -108,8 +124,10 @@ export default function GetFeaturedPage() {
       setStep(step + 1);
       return;
     }
+    submissionActive.current = true;
     setPending(true);
-    const result = await submitLead({
+    setStatus("");
+    const result = await sendLead({
       kind,
       name,
       brand: kind === "individual" ? fields["company-name"] : name,
@@ -123,6 +141,7 @@ export default function GetFeaturedPage() {
       instagram: fields.instagram,
       facebook: fields.facebook,
     });
+    submissionActive.current = false;
     setPending(false);
     setStatus(result.message);
     setComplete(result.received);
@@ -140,9 +159,17 @@ export default function GetFeaturedPage() {
             "pointer-events-none absolute -left-40 top-10 h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(201,162,74,0.14),transparent_65%)] blur-2xl"
           }
         />
-        <div className={"relative mx-auto max-w-4xl px-5 sm:px-8"}>
+        <form
+          className="relative mx-auto max-w-4xl px-5 sm:px-8"
+          onSubmit={next}
+          aria-busy={pending}
+        >
           <div className={"mb-10 flex items-center justify-between gap-6"}>
-            <p className={"eyebrow"}>{`Get Featured · Step ${step} of 6`}</p>
+            <p className="eyebrow">
+              {complete
+                ? "Get Featured · Complete"
+                : `Get Featured · Step ${step} of 6`}
+            </p>
             <a
               className={
                 "inline-flex items-center gap-1.5 text-sm text-gold hover:underline"
@@ -190,7 +217,11 @@ export default function GetFeaturedPage() {
               style={{ width: `${(step / 6) * 100}%` }}
             />
           </div>
-          <div className="relative mt-12 grid" onChange={change}>
+          <div
+            className="relative mt-12 grid scroll-mt-28"
+            ref={panel}
+            onChange={change}
+          >
             {step === 1 && (
               <div className="[grid-area:1/1]">
                 <h1
@@ -314,9 +345,29 @@ export default function GetFeaturedPage() {
               />
             )}
             {step === 6 && !complete && <ReachYou fields={fields} />}
+            {complete && (
+              <div
+                className="[grid-area:1/1] rounded-md border border-[var(--line)] bg-white/[0.03] p-6 sm:p-10"
+                role="status"
+              >
+                <h1
+                  tabIndex={-1}
+                  className="f-serif text-4xl text-[var(--cream)] sm:text-5xl"
+                >
+                  Request received
+                </h1>
+                <p className="mt-4 text-mist">{status}</p>
+                <a
+                  href="/"
+                  className="mt-6 inline-block text-sm text-gold underline underline-offset-4"
+                >
+                  Back to homepage
+                </a>
+              </div>
+            )}
           </div>
-          {status && (
-            <p className="form-status" role="status">
+          {status && !complete && (
+            <p className="form-status" role="alert">
               {status}
             </p>
           )}
@@ -328,7 +379,7 @@ export default function GetFeaturedPage() {
             >
               <button
                 type="button"
-                disabled={step === 1}
+                disabled={step === 1 || pending}
                 onClick={back}
                 data-testid={"gf-back-btn"}
                 className={
@@ -354,9 +405,8 @@ export default function GetFeaturedPage() {
                 {" Back"}
               </button>
               <button
-                type="button"
+                type="submit"
                 disabled={!canContinue || pending}
-                onClick={next}
                 data-testid={"gf-next-btn"}
                 className={
                   "btn-shine inline-flex items-center gap-2 rounded-full bg-[var(--gold)] px-7 py-3.5 font-semibold text-[#07112a] transition-[background-color,opacity] hover:bg-[var(--gold-bright)] disabled:opacity-40"
@@ -386,7 +436,7 @@ export default function GetFeaturedPage() {
               </button>
             </div>
           )}
-        </div>
+        </form>
       </section>
     </main>
   );

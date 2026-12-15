@@ -1,7 +1,15 @@
+import { useEffect, useRef } from "react";
+import { bindGoldTrail } from "../interactions/goldTrail.js";
+
 export default function FloatingControls() {
+  const trail = useRef(null);
+
+  useEffect(() => bindGoldTrail(trail.current), []);
+
   return (
     <>
       <canvas
+        ref={trail}
         aria-hidden={"true"}
         data-testid={"gold-trail"}
         className={"pointer-events-none fixed inset-0 z-[55] h-screen w-screen"}

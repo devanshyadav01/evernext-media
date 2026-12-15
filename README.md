@@ -30,6 +30,12 @@ Import the repository as a Vite project. The routing configuration serves direct
 
 Set `MONGODB_URI` on Vercel for the environments that should accept form submissions. `MONGODB_DATABASE` can override the default database name, `evernext`.
 
+### Receive Get Featured and Contact enquiries
+
+Either MongoDB or email delivery can accept a lead. With MongoDB configured, leads are stored in the `leads` collection. To receive enquiries by email, add `RESEND_API_KEY`, `LEAD_FROM_EMAIL`, and `LEAD_TO_EMAIL` to the Vercel Production environment, then redeploy. Use a verified Resend sender and set `LEAD_TO_EMAIL` to the inbox that should receive enquiries. The visitor’s email is the reply-to address. [Vercel environment variables](https://vercel.com/docs/environment-variables) · [Resend email setup](https://resend.com/docs/api-reference/emails/send-email)
+
+If GoDaddy manages your domain's DNS, you can verify a sending subdomain such as `mail.yourdomain.com` in Resend by adding the DNS records Resend lists. To use your own website address, add the domain in Vercel and enter the DNS values for the website in GoDaddy. Your website domain and the inbox receiving enquiries are independent settings. [Resend DNS guide for GoDaddy](https://resend.com/docs/guides/dns/godaddy) · [Vercel custom domains](https://vercel.com/docs/domains/working-with-domains/add-a-domain)
+
 ## Reference measurements
 
 | Element | Observed values |
